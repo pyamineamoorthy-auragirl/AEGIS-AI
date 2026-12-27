@@ -1,0 +1,7 @@
+indicator,source,normalized_indicator,indicator_type,is_valid,collected_at,is_duplicate,ip_address,source,abuse_confidence_score,total_reports,last_reported_at,country_code,is_public,enrichment_status,risk_score,risk_level,score_reasons
+8.8.8.8,live_api_test,8.8.8.8,ip,True,2026-12-12T10:35:37.568896+00:00,False,8.8.8.8,AbuseIPDB,0.0,253.0,2026-12-12T05:36:04+00:00,US,True,success,0,low,AbuseIPDB confidence score: 0.0%; Total AbuseIPDB reports: 253 (context only; no automatic risk bonus); Last report was 0 days ago
+192.0.2.10,demo_dataset,192.0.2.10,ip,True,2026-12-12T10:35:37.568896+00:00,False,,,,,,,,skipped,0,low,No reports: +0; Source reliability contribution: +0
+example.com,demo_dataset,example.com,domain,True,2026-12-12T10:35:37.568896+00:00,False,,,,,,,,skipped,0,low,No reports: +0; Source reliability contribution: +0
+https://example.org/test,demo_dataset,https://example.org/test,url,True,2026-12-12T10:35:37.568896+00:00,False,,,,,,,,skipped,0,low,No reports: +0; Source reliability contribution: +0
+not-an-indicator,demo_dataset,not-an-indicator,unknown,False,2026-12-12T10:35:37.568896+00:00,False,,,,,,,,skipped,0,unscored,Invalid indicator format; not scored
+192.0.2.10,second_demo_source,192.0.2.10,ip,True,2026-12-12T10:35:37.568896+00:00,True,,,,,,,,skipped,0,low,No reports: +0; Source reliability contribution: +0

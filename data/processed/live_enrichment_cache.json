@@ -1,0 +1,91 @@
+{
+  "1.1.1.1": {
+    "ip_address": "1.1.1.1",
+    "provider": "AbuseIPDB",
+    "abuse_confidence_score": 0.0,
+    "total_reports": 348,
+    "last_reported_at": "2026-12-17T08:46:13+00:00",
+    "country_code": "AU",
+    "is_public": true,
+    "isp": "APNIC and Cloudflare DNS Resolver project",
+    "domain": "cloudflare.com",
+    "usage_type": "Content Delivery Network",
+    "is_tor": false,
+    "hostnames": [
+      "one.one.one.one"
+    ],
+    "fetched_at": "2026-12-17T10:57:14+00:00",
+    "status": "success",
+    "network_scope": "Public Global IPv4"
+  },
+  "168.22.57.67": {
+    "ip_address": "168.22.57.67",
+    "provider": "AbuseIPDB",
+    "abuse_confidence_score": 0.0,
+    "total_reports": 0,
+    "last_reported_at": "",
+    "country_code": "US",
+    "is_public": true,
+    "isp": "Board of Regents of the University System of Georgia",
+    "domain": "usg.edu",
+    "usage_type": "University/College/School",
+    "is_tor": false,
+    "hostnames": [],
+    "fetched_at": "2026-12-17T10:59:36+00:00",
+    "status": "success",
+    "network_scope": "Public Global IPv4"
+  },
+  "185.220.101.4": {
+    "ip_address": "185.220.101.4",
+    "provider": "AbuseIPDB",
+    "abuse_confidence_score": 100.0,
+    "total_reports": 452,
+    "last_reported_at": "2026-12-17T11:07:41+00:00",
+    "country_code": "DE",
+    "is_public": true,
+    "isp": "Artikel10 e.V.",
+    "domain": "artikel10.org",
+    "usage_type": "University/College/School",
+    "is_tor": true,
+    "hostnames": [
+      "berlin01.tor-exit.artikel10.org"
+    ],
+    "fetched_at": "2026-12-17T11:14:56+00:00",
+    "status": "success",
+    "network_scope": "Public Global IPv4"
+  },
+  "2409:40f4:3046:86fc:8000:0:c000:4": {
+    "ip_address": "2409:40f4:3046:86fc:8000:0:c000:4",
+    "provider": "AbuseIPDB",
+    "abuse_confidence_score": 0.0,
+    "total_reports": 0,
+    "last_reported_at": "",
+    "country_code": "IN",
+    "is_public": true,
+    "isp": "Reliance Jio Infocomm Limited",
+    "domain": "jio.com",
+    "usage_type": "Mobile ISP",
+    "is_tor": false,
+    "hostnames": [],
+    "fetched_at": "2026-12-17T14:24:51+00:00",
+    "status": "success",
+    "network_scope": "Public Global IPv6"
+  },
+  "65.217.146.248": {
+    "ip_address": "65.217.146.248",
+    "provider": "AbuseIPDB",
+    "abuse_confidence_score": 0.0,
+    "total_reports": 0,
+    "last_reported_at": "",
+    "country_code": "US",
+    "is_public": true,
+    "isp": "Broadview Networks, Inc.",
+    "domain": "broadviewnet.com",
+    "usage_type": "Fixed Line ISP",
+    "is_tor": false,
+    "hostnames": [],
+    "fetched_at": "2026-12-17T15:13:02+00:00",
+    "status": "success",
+    "network_scope": "Public Global IPv4"
+  }
+}

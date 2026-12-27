@@ -1,0 +1,7 @@
+indicator,source,normalized_indicator,indicator_type,is_valid,collected_at,is_duplicate
+8.8.8.8,live_api_test,8.8.8.8,ip,True,2026-12-12T10:35:37.568896+00:00,False
+192.0.2.10,demo_dataset,192.0.2.10,ip,True,2026-12-12T10:35:37.568896+00:00,False
+example.com,demo_dataset,example.com,domain,True,2026-12-12T10:35:37.568896+00:00,False
+https://example.org/test,demo_dataset,https://example.org/test,url,True,2026-12-12T10:35:37.568896+00:00,False
+not-an-indicator,demo_dataset,not-an-indicator,unknown,False,2026-12-12T10:35:37.568896+00:00,False
+192.0.2.10,second_demo_source,192.0.2.10,ip,True,2026-12-12T10:35:37.568896+00:00,True

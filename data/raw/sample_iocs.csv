@@ -1,0 +1,8 @@
+
+indicator,source
+8.8.8.8,live_api_test
+192.0.2.10,demo_dataset
+example.com,demo_dataset
+https://example.org/test,demo_dataset
+not-an-indicator,demo_dataset
+192.0.2.10,second_demo_source

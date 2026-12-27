@@ -1,0 +1,5 @@
+
+indicator,source,source_reliability,report_count,independently_confirmed
+192.0.2.10,demo_feed_alpha,0.8,2,false
+example.com,demo_feed_beta,0.5,1,false
+https://example.org/test,demo_feed_gamma,0.9,3,true

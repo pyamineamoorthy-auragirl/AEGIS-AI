@@ -1,0 +1,4 @@
+indicator,source,source_reliability,report_count,source_claimed_independent_confirmation,independently_confirmed,risk_score,risk_level,score_reasons,is_calibrated_probability
+192.0.2.10,demo_feed_alpha,0.8,2,False,False,49,medium,2 reports: +25; Source reliability contribution: +24,False
+example.com,demo_feed_beta,0.5,1,False,False,25,low,1 report: +10; Source reliability contribution: +15,False
+https://example.org/test,demo_feed_gamma,0.9,3,True,False,67,medium,3 or more reports: +40; Source reliability contribution: +27,False
