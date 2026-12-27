@@ -3,7 +3,7 @@ import math
 from collections import Counter
 from pathlib import Path
 
-from fastapi import FastAPI, HTTPException, Query, Request
+from fastapi import BackgroundTasks, FastAPI, HTTPException, Query, Request
 from fastapi.responses import FileResponse, HTMLResponse, JSONResponse
 from pydantic import BaseModel
 
@@ -20,6 +20,7 @@ from analysis.live_investigation import (
     investigate_live_ioc,
     save_live_investigation,
 )
+from integrations.sheets_webhook import send_investigation_to_sheets
 from reporting.pdf_report import generate_investigation_report
 from webapp.security import (
     SecurityValidationError,
@@ -367,6 +368,7 @@ def dashboard_data():
 @app.get("/api/investigate/live")
 def live_investigate_get(
     request: Request,
+    background_tasks: BackgroundTasks,
     indicator: str = Query(..., description="Any IP, domain, URL, or hash IOC"),
     force_offline: bool = Query(False),
 ):
@@ -383,11 +385,16 @@ def live_investigate_get(
         raise HTTPException(status_code=400, detail=str(exc)) from exc
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
+    background_tasks.add_task(send_investigation_to_sheets, result)
     return utf8_json(result)
 
 
 @app.post("/api/investigate/live")
-def live_investigate_post(request: Request, body: LiveInvestigateRequest):
+def live_investigate_post(
+    request: Request,
+    body: LiveInvestigateRequest,
+    background_tasks: BackgroundTasks,
+):
     _enforce_rate_limit(request)
     try:
         cleaned = sanitize_ioc_input(body.indicator)
@@ -401,6 +408,7 @@ def live_investigate_post(request: Request, body: LiveInvestigateRequest):
         raise HTTPException(status_code=400, detail=str(exc)) from exc
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
+    background_tasks.add_task(send_investigation_to_sheets, result)
     return utf8_json(result)
 
 
