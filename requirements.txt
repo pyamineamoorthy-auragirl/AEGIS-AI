@@ -1,22 +1,19 @@
-@'
-fastapi>=0.115.0,<1.0.0
-uvicorn[standard]>=0.30.0,<1.0.0
-pydantic>=2.7.0,<3.0.0
-python-dotenv>=1.0.0
-PyYAML>=6.0
-requests>=2.31.0
-numpy>=1.26.0,<2.5.0
-pandas>=2.2.0,<3.0.0
-scipy>=1.12.0,<2.0.0
-scikit-learn>=1.5.0,<2.0.0
-joblib>=1.4.0
-networkx>=3.2
-pyvis>=0.3.2
-reportlab>=4.2.0
-pytest>=8.0.0
-'@ | Set-Content requirements.txt -Encoding UTF8
+@(
+  'fastapi>=0.115.0,<1.0.0'
+  'uvicorn[standard]>=0.30.0,<1.0.0'
+  'pydantic>=2.7.0,<3.0.0'
+  'python-dotenv>=1.0.0'
+  'PyYAML>=6.0'
+  'requests>=2.31.0'
+  'numpy>=1.26.0,<2.5.0'
+  'pandas>=2.2.0,<3.0.0'
+  'scipy>=1.12.0,<2.0.0'
+  'scikit-learn>=1.5.0,<2.0.0'
+  'joblib>=1.4.0'
+  'networkx>=3.2'
+  'pyvis>=0.3.2'
+  'reportlab>=4.2.0'
+  'pytest>=8.0.0'
+) | Set-Content -Path requirements.txt -Encoding UTF8
 
-git add Dockerfile requirements.txt
-git commit -m "Use dynamic PORT in Dockerfile and clean requirements for Render"
-git push origin main
-git push hf main
+Get-Content requirements.txt -Head 5
