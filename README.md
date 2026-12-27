@@ -1,3 +1,12 @@
+---
+title: AEGIS AI
+emoji: 🛡️
+colorFrom: blue
+colorTo: indigo
+sdk: docker
+app_port: 7860
+pinned: false
+---
 # AEGIS — 3D Cyber Threat Intelligence Website & Live IOC Investigation Platform
 
 AEGIS is an evidence-driven Cyber Threat Intelligence (CTI) and Indicators of Compromise (IOC) investigation web platform featuring explainable risk points, vulnerability detection, AbuseIPDB live enrichment with safe offline fallback/caching, full Evidence-to-Investigation traceability, and a **100% 3D Interactive Threat & Evidence Graph**.
