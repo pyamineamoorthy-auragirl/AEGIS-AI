@@ -3,8 +3,8 @@
     "ip_address": "1.1.1.1",
     "provider": "AbuseIPDB",
     "abuse_confidence_score": 0.0,
-    "total_reports": 348,
-    "last_reported_at": "2026-12-17T08:46:13+00:00",
+    "total_reports": 377,
+    "last_reported_at": "2026-12-27T17:51:07+00:00",
     "country_code": "AU",
     "is_public": true,
     "isp": "APNIC and Cloudflare DNS Resolver project",
@@ -14,7 +14,7 @@
     "hostnames": [
       "one.one.one.one"
     ],
-    "fetched_at": "2026-12-17T10:57:14+00:00",
+    "fetched_at": "2026-12-27T19:31:33+00:00",
     "status": "success",
     "network_scope": "Public Global IPv4"
   },
@@ -39,8 +39,8 @@
     "ip_address": "185.220.101.4",
     "provider": "AbuseIPDB",
     "abuse_confidence_score": 100.0,
-    "total_reports": 452,
-    "last_reported_at": "2026-12-17T11:07:41+00:00",
+    "total_reports": 445,
+    "last_reported_at": "2026-12-27T18:20:11+00:00",
     "country_code": "DE",
     "is_public": true,
     "isp": "Artikel10 e.V.",
@@ -50,7 +50,7 @@
     "hostnames": [
       "berlin01.tor-exit.artikel10.org"
     ],
-    "fetched_at": "2026-12-17T11:14:56+00:00",
+    "fetched_at": "2026-12-27T19:52:07+00:00",
     "status": "success",
     "network_scope": "Public Global IPv4"
   },
@@ -85,6 +85,76 @@
     "is_tor": false,
     "hostnames": [],
     "fetched_at": "2026-12-17T15:13:02+00:00",
+    "status": "success",
+    "network_scope": "Public Global IPv4"
+  },
+  "91.92.240.118": {
+    "ip_address": "91.92.240.118",
+    "provider": "AbuseIPDB",
+    "abuse_confidence_score": 0.0,
+    "total_reports": 0,
+    "last_reported_at": "2024-07-01T10:54:49+00:00",
+    "country_code": "TR",
+    "is_public": true,
+    "isp": "MGN TEKNOLOJI ANONIM SIRKETI",
+    "domain": "mgnteknoloji.com.tr",
+    "usage_type": "Data Center/Web Hosting/Transit",
+    "is_tor": false,
+    "hostnames": [],
+    "fetched_at": "2026-12-28T15:31:17+00:00",
+    "status": "success",
+    "network_scope": "Public Global IPv4"
+  },
+  "45.155.205.233": {
+    "ip_address": "45.155.205.233",
+    "provider": "AbuseIPDB",
+    "abuse_confidence_score": 0.0,
+    "total_reports": 0,
+    "last_reported_at": "2026-08-13T21:12:47+00:00",
+    "country_code": "RU",
+    "is_public": true,
+    "isp": "Cloud Technologies LLC trading as Cloud.ru",
+    "domain": "cloud.ru",
+    "usage_type": "Data Center/Web Hosting/Transit",
+    "is_tor": false,
+    "hostnames": [],
+    "fetched_at": "2026-12-27T19:53:01+00:00",
+    "status": "success",
+    "network_scope": "Public Global IPv4"
+  },
+  "9.9.9.9": {
+    "ip_address": "9.9.9.9",
+    "provider": "AbuseIPDB",
+    "abuse_confidence_score": 0.0,
+    "total_reports": 150,
+    "last_reported_at": "2026-12-28T05:02:51+00:00",
+    "country_code": "US",
+    "is_public": true,
+    "isp": "Quad9",
+    "domain": "quad9.net",
+    "usage_type": "Data Center/Web Hosting/Transit",
+    "is_tor": false,
+    "hostnames": [
+      "dns9.quad9.net"
+    ],
+    "fetched_at": "2026-12-28T16:11:09+00:00",
+    "status": "success",
+    "network_scope": "Public Global IPv4"
+  },
+  "134.50.229.176": {
+    "ip_address": "134.50.229.176",
+    "provider": "AbuseIPDB",
+    "abuse_confidence_score": 0.0,
+    "total_reports": 0,
+    "last_reported_at": "",
+    "country_code": "US",
+    "is_public": true,
+    "isp": "Idaho State University",
+    "domain": "isu.edu",
+    "usage_type": "University/College/School",
+    "is_tor": false,
+    "hostnames": [],
+    "fetched_at": "2026-12-27T19:32:49+00:00",
     "status": "success",
     "network_scope": "Public Global IPv4"
   }

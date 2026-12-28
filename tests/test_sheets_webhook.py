@@ -80,8 +80,21 @@ def test_webhook_posts_expected_payload(monkeypatch):
         assert ok is True
         mock_post.assert_called_once()
         _, kwargs = mock_post.call_args
-        assert kwargs["timeout"] == 5
+        assert kwargs["timeout"] == 15
+        assert kwargs["allow_redirects"] is True
         assert tuple(kwargs["json"].keys()) == SHEETS_COLUMNS
+
+
+def test_placeholder_webhook_url_rejected(monkeypatch):
+    from integrations.sheets_webhook import send_investigation_to_sheets_with_status
+
+    monkeypatch.setenv("SHEETS_WEBHOOK_URL", "https://script.google.com/macros/s/உங்க_URL/exec")
+    with patch("integrations.sheets_webhook.requests.post") as mock_post:
+        status = send_investigation_to_sheets_with_status(_sample_investigation_result())
+        assert status["attempted"] is False
+        assert status["ok"] is False
+        assert "placeholder" in status["error"].lower()
+        mock_post.assert_not_called()
 
 
 def test_webhook_timeout_does_not_break_live_endpoint(monkeypatch):
@@ -97,7 +110,6 @@ def test_webhook_timeout_does_not_break_live_endpoint(monkeypatch):
             bg,
         )
         assert resp.status_code == 200
-        _run_background_tasks(bg)
         mock_post.assert_called_once()
 
 
@@ -113,7 +125,6 @@ def test_webhook_500_does_not_break_live_endpoint(monkeypatch):
             force_offline=True,
         )
         assert resp.status_code == 200
-        _run_background_tasks(bg)
         mock_post.assert_called_once()
 
 

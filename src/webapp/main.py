@@ -1,7 +1,20 @@
 import csv
 import math
 from collections import Counter
+import os
 from pathlib import Path
+
+try:
+    from dotenv import load_dotenv
+    load_dotenv(Path(__file__).resolve().parents[2] / ".env", override=True)
+except ImportError:
+    pass
+
+_SHEETS_URL_INIT = (os.getenv("SHEETS_WEBHOOK_URL") or "").strip()
+print(
+    f"[AEGIS] SHEETS_WEBHOOK_URL configured: {bool(_SHEETS_URL_INIT)}"
+    + (f" (...{_SHEETS_URL_INIT[-12:]})" if _SHEETS_URL_INIT else "")
+)
 
 from fastapi import BackgroundTasks, FastAPI, HTTPException, Query, Request
 from fastapi.responses import FileResponse, HTMLResponse, JSONResponse
@@ -20,7 +33,13 @@ from analysis.live_investigation import (
     investigate_live_ioc,
     save_live_investigation,
 )
-from integrations.sheets_webhook import send_investigation_to_sheets
+from integrations.sheets_webhook import (
+    compute_live_dashboard_metrics,
+    fetch_live_sheets_records,
+    get_sheets_status,
+    send_investigation_to_sheets,
+    send_investigation_to_sheets_with_status,
+)
 from reporting.pdf_report import generate_investigation_report
 from webapp.security import (
     SecurityValidationError,
@@ -44,6 +63,7 @@ SCORED_FILE = DATA_DIR / "scored_iocs.csv"
 PRIORITY_FILE = DATA_DIR / "threat_priorities.csv"
 
 DASHBOARD_FILE = ROOT / "src" / "webapp" / "dashboard.html"
+LIVE_DASHBOARD_FILE = ROOT / "src" / "webapp" / "templates" / "live_dashboard.html"
 
 RATE_LIMITER = SlidingWindowRateLimiter(max_requests=60, window_seconds=60)
 SECURITY_HEADERS = build_security_headers()
@@ -172,6 +192,63 @@ def home():
         content=DASHBOARD_FILE.read_text(encoding="utf-8"),
         media_type="text/html; charset=utf-8",
     )
+
+
+@app.get("/dashboard/live", response_class=HTMLResponse)
+def live_dashboard_page():
+    if not LIVE_DASHBOARD_FILE.exists():
+        raise HTTPException(
+            status_code=404,
+            detail="Live dashboard HTML file not found.",
+        )
+
+    return HTMLResponse(
+        content=LIVE_DASHBOARD_FILE.read_text(encoding="utf-8"),
+        media_type="text/html; charset=utf-8",
+    )
+
+
+@app.get("/api/sheets/status")
+def sheets_status():
+    return utf8_json(get_sheets_status())
+
+
+@app.post("/api/sheets/test-push")
+def sheets_test_push():
+    from datetime import datetime, timezone
+    import hashlib
+
+    now_iso = datetime.now(timezone.utc).isoformat()
+    digest = hashlib.sha1(now_iso.encode("utf-8")).hexdigest()[:8].upper()
+    inv_id = f"AEGIS-VERIFY-{digest}"
+    sample = {
+        "timestamp": now_iso,
+        "investigation_id": inv_id,
+        "ioc_value": "8.8.8.8",
+        "ioc_type": "ip",
+        "risk_score": 5.0,
+        "verdict": "Benign",
+        "confidence": 100,
+        "source_mode": "verify_test",
+        "country": "US",
+        "asn": "AS15169",
+    }
+    sync = send_investigation_to_sheets_with_status(sample)
+    return utf8_json({
+        "investigation_id": inv_id,
+        "sheets_sync": sync,
+        "status": get_sheets_status(),
+    })
+
+
+@app.get("/api/sheets/live-data")
+def sheets_live_data():
+    fallback_investigations = list(get_saved_and_session_investigations(DATA_ROOT).values())
+    records, data_source = fetch_live_sheets_records(
+        fallback_records=fallback_investigations,
+    )
+    payload = compute_live_dashboard_metrics(records, data_source=data_source)
+    return utf8_json(payload)
 
 
 # --------------------------------------------------
@@ -385,7 +462,10 @@ def live_investigate_get(
         raise HTTPException(status_code=400, detail=str(exc)) from exc
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
-    background_tasks.add_task(send_investigation_to_sheets, result)
+    try:
+        result["sheets_sync"] = send_investigation_to_sheets_with_status(result)
+    except Exception as exc:
+        result["sheets_sync"] = {"attempted": True, "ok": False, "status_code": None, "error": str(exc)}
     return utf8_json(result)
 
 
@@ -408,7 +488,10 @@ def live_investigate_post(
         raise HTTPException(status_code=400, detail=str(exc)) from exc
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
-    background_tasks.add_task(send_investigation_to_sheets, result)
+    try:
+        result["sheets_sync"] = send_investigation_to_sheets_with_status(result)
+    except Exception as exc:
+        result["sheets_sync"] = {"attempted": True, "ok": False, "status_code": None, "error": str(exc)}
     return utf8_json(result)
 
 

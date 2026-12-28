@@ -1,0 +1,815 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AEGIS Live CTI Data Science Dashboard</title>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <style>
+    :root {
+      --bg: #050811;
+      --panel: rgba(15, 23, 42, 0.88);
+      --panel-2: rgba(17, 28, 51, 0.92);
+      --border: #1e293b;
+      --border-hi: #334155;
+      --text: #e2e8f0;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --malicious: #ef4444;
+      --suspicious: #f59e0b;
+      --benign: #10b981;
+      --live: #22c55e;
+      --fallback: #6366f1;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body { max-width: 100%; overflow-x: hidden; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+      background:
+        radial-gradient(circle at 12% 8%, rgba(56,189,248,0.10), transparent 38%),
+        radial-gradient(circle at 90% 12%, rgba(99,102,241,0.12), transparent 40%),
+        var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      padding: 18px 22px 42px;
+    }
+    a { color: var(--accent); text-decoration: none; }
+    a:hover { text-decoration: underline; }
+
+    header {
+      display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center;
+      gap: 12px; padding-bottom: 14px; border-bottom: 1px solid var(--border); margin-bottom: 18px;
+    }
+    .brand h1 { font-size: 1.38rem; letter-spacing: 0.02em; font-weight: 700; }
+    .brand p { color: var(--muted); font-size: 0.83rem; margin-top: 3px; }
+    .controls { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+
+    .badge {
+      padding: 5px 11px; border-radius: 999px; font-size: 0.74rem; font-weight: 700;
+      border: 1px solid var(--border); background: var(--panel-2); color: var(--accent);
+      letter-spacing: 0.02em;
+    }
+    .badge-live { background: rgba(34,197,94,.16); border-color: rgba(34,197,94,.55); color: #4ade80; }
+    .badge-fallback { background: rgba(245,158,11,.16); border-color: rgba(245,158,11,.55); color: #fbbf24; }
+
+    button, select, input {
+      background: var(--panel-2); color: var(--text); border: 1px solid var(--border);
+      border-radius: 8px; padding: 7px 11px; font-size: 0.82rem; outline: none;
+    }
+    button { cursor: pointer; font-weight: 600; transition: border-color .15s, background .15s; }
+    button:hover { border-color: var(--accent); }
+    button.primary { background: #0284c7; border-color: #0284c7; color: #fff; }
+    button.primary:hover { background: #0369a1; }
+
+    .error-banner {
+      display: none; background: rgba(239,68,68,.14); border: 1px solid rgba(239,68,68,.5);
+      color: #fca5a5; border-radius: 10px; padding: 10px 14px; margin-bottom: 14px; font-size: 0.84rem;
+    }
+
+    /* Executive 6-KPI Strip */
+    .kpi-grid {
+      display: grid; grid-template-columns: repeat(6, minmax(0, 1fr));
+      gap: 12px; margin-bottom: 16px;
+    }
+    @media (max-width: 1280px) { .kpi-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+    @media (max-width: 680px) { .kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+    .kpi {
+      background: linear-gradient(180deg, var(--panel-2), var(--panel));
+      border: 1px solid var(--border); border-radius: 12px; padding: 14px 15px;
+      backdrop-filter: blur(8px);
+    }
+    .kpi-label { color: var(--muted); font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.05em; }
+    .kpi-val { font-size: 1.6rem; font-weight: 700; margin-top: 5px; line-height: 1.1; }
+    .kpi-sub { color: var(--muted); font-size: 0.74rem; margin-top: 5px; }
+
+    /* Smart Filter Bar */
+    .filters {
+      display: flex; flex-wrap: wrap; align-items: center; gap: 10px;
+      background: var(--panel); border: 1px solid var(--border); border-radius: 12px;
+      padding: 11px 12px; margin-bottom: 16px;
+    }
+    .chips { display: flex; flex-wrap: wrap; gap: 6px; }
+    .chip {
+      padding: 5px 11px; border-radius: 999px; font-size: 0.76rem; font-weight: 600;
+      border: 1px solid var(--border-hi); background: transparent; color: var(--muted);
+    }
+    .chip.active { background: rgba(56,189,248,.16); border-color: var(--accent); color: #e0f2fe; }
+    .chip[data-verdict="Malicious"].active { background: rgba(239,68,68,.18); border-color: var(--malicious); color: #fca5a5; }
+    .chip[data-verdict="Suspicious"].active { background: rgba(245,158,11,.18); border-color: var(--suspicious); color: #fcd34d; }
+    .chip[data-verdict="Benign"].active { background: rgba(16,185,129,.18); border-color: var(--benign); color: #6ee7b7; }
+    .filter-search { flex: 1 1 220px; min-width: 180px; }
+
+    /* 2x2 Charts Grid */
+    .charts-grid {
+      display: grid; grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 14px; margin-bottom: 16px;
+    }
+    @media (max-width: 900px) { .charts-grid { grid-template-columns: 1fr; } }
+    .card {
+      background: var(--panel); border: 1px solid var(--border); border-radius: 12px;
+      padding: 15px; backdrop-filter: blur(8px);
+    }
+    .card h2 {
+      font-size: 0.9rem; font-weight: 600; margin-bottom: 10px; color: #f1f5f9;
+      display: flex; justify-content: space-between; align-items: center;
+    }
+    .card h2 span.hint { font-size: 0.72rem; color: var(--muted); font-weight: 500; }
+    .chart-wrap { position: relative; height: 270px; width: 100%; }
+
+    /* Advanced CTI Row */
+    .cti-grid {
+      display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-bottom: 16px;
+    }
+    @media (max-width: 980px) { .cti-grid { grid-template-columns: 1fr; } }
+
+    .table-wrap { overflow-x: auto; max-height: 390px; overflow-y: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.8rem; }
+    th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--border); white-space: nowrap; }
+    th {
+      position: sticky; top: 0; background: #0f172a; color: var(--muted);
+      font-weight: 600; text-transform: uppercase; font-size: 0.7rem; letter-spacing: 0.04em; z-index: 1;
+    }
+    tr.clickable { cursor: pointer; }
+    tr.clickable:hover td { background: rgba(56,189,248,.08); }
+    .pill {
+      display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 0.71rem; font-weight: 700;
+    }
+    .pill-malicious { background: rgba(239,68,68,.18); color: #fca5a5; border: 1px solid rgba(239,68,68,.4); }
+    .pill-suspicious { background: rgba(245,158,11,.18); color: #fcd34d; border: 1px solid rgba(245,158,11,.4); }
+    .pill-benign { background: rgba(16,185,129,.18); color: #6ee7b7; border: 1px solid rgba(16,185,129,.4); }
+    .pill-flip { background: rgba(168,85,247,.2); color: #d8b4fe; border: 1px solid rgba(168,85,247,.45); }
+    .empty-msg { color: var(--muted); padding: 20px; text-align: center; }
+
+    /* Slide-over Inspector Drawer */
+    .drawer-backdrop {
+      display: none; position: fixed; inset: 0; background: rgba(2,6,23,.65); z-index: 40;
+    }
+    .drawer-backdrop.open { display: block; }
+    .drawer {
+      position: fixed; top: 0; right: -460px; width: min(440px, 100vw); height: 100vh;
+      background: #0b1220; border-left: 1px solid var(--border-hi); z-index: 50;
+      transition: right .2s ease; display: flex; flex-direction: column; padding: 18px;
+      overflow-y: auto;
+    }
+    .drawer.open { right: 0; }
+    .drawer-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; }
+    .drawer-meta { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 14px; }
+    .meta-box {
+      background: var(--panel-2); border: 1px solid var(--border); border-radius: 8px; padding: 9px 10px;
+    }
+    .meta-box .k { color: var(--muted); font-size: 0.68rem; text-transform: uppercase; }
+    .meta-box .v { font-size: 0.84rem; font-weight: 600; margin-top: 3px; word-break: break-all; }
+    .drawer-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
+    pre.json-view {
+      background: #050811; border: 1px solid var(--border); border-radius: 8px; padding: 12px;
+      font-size: 0.74rem; color: #93c5fd; overflow-x: auto; line-height: 1.45;
+    }
+
+    footer { color: var(--muted); font-size: 0.76rem; text-align: right; margin-top: 10px; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <h1>AEGIS Live CTI Data Science Dashboard</h1>
+      <p>Real-time Google Sheets telemetry &middot; SOC Analytics &middot; <a href="/">&larr; Main Portal</a></p>
+    </div>
+    <div class="controls">
+      <span id="sourceBadge" class="badge">Connecting...</span>
+      <select id="autoSelect" title="Auto-refresh interval">
+        <option value="15000" selected>Auto: 15s</option>
+        <option value="30000">Auto: 30s</option>
+        <option value="0">Auto: Off</option>
+      </select>
+      <button id="refreshBtn" type="button" class="primary">Refresh Now</button>
+      <button id="exportCsvBtn" type="button">Export CSV</button>
+      <button id="exportJsonBtn" type="button">Export JSON</button>
+    </div>
+  </header>
+
+  <div id="errorBanner" class="error-banner" role="alert"></div>
+
+  <!-- Executive 6-KPI Strip -->
+  <section class="kpi-grid">
+    <div class="kpi">
+      <div class="kpi-label">Total Investigations</div>
+      <div id="kpiTotal" class="kpi-val">0</div>
+      <div id="kpiSubTotal" class="kpi-sub">0 filtered rows</div>
+    </div>
+    <div class="kpi">
+      <div class="kpi-label">Avg Risk Score</div>
+      <div id="kpiAvgRisk" class="kpi-val">0.0</div>
+      <div class="kpi-sub">0–100 composite scale</div>
+    </div>
+    <div class="kpi">
+      <div class="kpi-label">Malicious Rate</div>
+      <div id="kpiMalRate" class="kpi-val" style="color: var(--malicious);">0%</div>
+      <div class="kpi-sub">share of Malicious verdict</div>
+    </div>
+    <div class="kpi">
+      <div class="kpi-label">High-Risk Count</div>
+      <div id="kpiHighRisk" class="kpi-val" style="color: #fb7185;">0</div>
+      <div class="kpi-sub">risk_score &ge; 75</div>
+    </div>
+    <div class="kpi">
+      <div class="kpi-label">Live Telemetry</div>
+      <div id="kpiLivePct" class="kpi-val" style="color: var(--live);">0%</div>
+      <div class="kpi-sub">vs fallback / heuristic</div>
+    </div>
+    <div class="kpi">
+      <div class="kpi-label">Countries / ASNs</div>
+      <div id="kpiGeo" class="kpi-val">0 / 0</div>
+      <div class="kpi-sub">unique network footprint</div>
+    </div>
+  </section>
+
+  <!-- Smart Filter & Time-Range Bar -->
+  <section class="filters">
+    <div class="chips" id="verdictChips">
+      <button type="button" class="chip active" data-verdict="ALL">All</button>
+      <button type="button" class="chip" data-verdict="Malicious">Malicious</button>
+      <button type="button" class="chip" data-verdict="Suspicious">Suspicious</button>
+      <button type="button" class="chip" data-verdict="Benign">Benign</button>
+    </div>
+    <select id="filterType">
+      <option value="ALL">IOC Type: All</option>
+      <option value="ip">ip</option>
+      <option value="domain">domain</option>
+      <option value="url">url</option>
+      <option value="hash">hash</option>
+    </select>
+    <select id="filterSource">
+      <option value="ALL">Source Mode: All</option>
+    </select>
+    <select id="filterWindow">
+      <option value="ALL">Time: All</option>
+      <option value="1h">Last 1h</option>
+      <option value="24h">Last 24h</option>
+      <option value="7d">Last 7d</option>
+    </select>
+    <input id="filterSearch" class="filter-search" type="text" placeholder="Search IOC, country, ASN, ID... (Ctrl+K)" />
+    <button id="clearFiltersBtn" type="button">Clear Filters</button>
+  </section>
+
+  <!-- Core 2x2 Analytics Grid -->
+  <section class="charts-grid">
+    <div class="card">
+      <h2>1. Verdict Breakdown <span class="hint">Doughnut &middot; % Share</span></h2>
+      <div class="chart-wrap"><canvas id="verdictChart"></canvas></div>
+    </div>
+    <div class="card">
+      <h2>2. Risk Score Distribution <span class="hint">6-Bucket Histogram</span></h2>
+      <div class="chart-wrap"><canvas id="riskChart"></canvas></div>
+    </div>
+    <div class="card">
+      <h2>3. Source Mode Comparison <span class="hint">Count vs Avg Risk</span></h2>
+      <div class="chart-wrap"><canvas id="sourceChart"></canvas></div>
+    </div>
+    <div class="card">
+      <h2>4. Investigation Timeline <span class="hint">Volume &amp; Rolling Avg Risk</span></h2>
+      <div class="chart-wrap"><canvas id="timelineChart"></canvas></div>
+    </div>
+  </section>
+
+  <!-- Advanced CTI Panels -->
+  <section class="cti-grid">
+    <div class="card">
+      <h2>Country &amp; ASN Risk Leaderboard <span class="hint">Ranked by AVG(risk_score)</span></h2>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Country</th><th>ASN</th><th>Count</th><th>Avg Risk</th></tr></thead>
+          <tbody id="leaderboardBody"></tbody>
+        </table>
+      </div>
+    </div>
+    <div class="card">
+      <h2>IOC Correlation &amp; Repeat Offenders <span class="hint">Count &gt; 1 or Verdict Flip</span></h2>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>IOC Value</th><th>Hits</th><th>Avg Risk</th><th>Verdicts</th></tr></thead>
+          <tbody id="repeatBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- 10-Column Searchable Table -->
+  <section class="card">
+    <h2>Live Investigation Records (10-Column Schema) <span class="hint">Click any row to inspect</span></h2>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>timestamp</th><th>investigation_id</th><th>ioc_value</th><th>ioc_type</th>
+            <th>risk_score</th><th>verdict</th><th>confidence</th><th>source_mode</th>
+            <th>country</th><th>asn</th>
+          </tr>
+        </thead>
+        <tbody id="recordsBody"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <footer id="lastUpdated">Last updated: never</footer>
+
+  <!-- Slide-over Inspector Drawer -->
+  <div id="drawerBackdrop" class="drawer-backdrop"></div>
+  <aside id="inspectorDrawer" class="drawer" aria-label="Investigation Inspector">
+    <div class="drawer-head">
+      <h2 style="font-size:1rem;">Investigation Inspector</h2>
+      <button id="closeDrawerBtn" type="button">&times; Close</button>
+    </div>
+    <div class="drawer-actions">
+      <button id="copyIocBtn" type="button" class="primary">Copy IOC</button>
+      <a id="reinvestigateLink" href="/" style="padding:7px 11px;border:1px solid var(--border-hi);border-radius:8px;font-size:0.82rem;font-weight:600;">Re-investigate on Main UI &rarr;</a>
+    </div>
+    <div id="drawerMeta" class="drawer-meta"></div>
+    <h3 style="font-size:0.78rem;color:var(--muted);text-transform:uppercase;margin-bottom:6px;">Raw JSON Record</h3>
+    <pre id="drawerJson" class="json-view"></pre>
+  </aside>
+
+  <script>
+    const SCHEMA_COLS = [
+      "timestamp", "investigation_id", "ioc_value", "ioc_type",
+      "risk_score", "verdict", "confidence", "source_mode", "country", "asn"
+    ];
+    let allRecords = [];
+    let filteredRecords = [];
+    let activeVerdict = "ALL";
+    let autoTimer = null;
+    let selectedRecord = null;
+    const charts = {};
+
+    const centerTextPlugin = {
+      id: "centerText",
+      afterDraw(chart) {
+        if (chart.config.type !== "doughnut") return;
+        const { ctx, chartArea } = chart;
+        if (!chartArea) return;
+        const total = chart.data.datasets[0].data.reduce((a, b) => a + b, 0);
+        const cx = (chartArea.left + chartArea.right) / 2;
+        const cy = (chartArea.top + chartArea.bottom) / 2;
+        ctx.save();
+        ctx.fillStyle = "#f1f5f9";
+        ctx.font = "700 22px system-ui, sans-serif";
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillText(String(total), cx, cy - 8);
+        ctx.fillStyle = "#94a3b8";
+        ctx.font = "600 11px system-ui, sans-serif";
+        ctx.fillText("TOTAL", cx, cy + 12);
+        ctx.restore();
+      }
+    };
+
+    function escapeHtml(val) {
+      return String(val ?? "")
+        .replace(/&/g, "&amp;").replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+    }
+
+    function showError(msg) {
+      const el = document.getElementById("errorBanner");
+      if (!el) return;
+      el.textContent = msg || "";
+      el.style.display = msg ? "block" : "none";
+    }
+
+    function verdictClass(v, score) {
+      const lv = String(v || "").toLowerCase();
+      if (lv === "malicious" || Number(score) >= 75) return "pill-malicious";
+      if (lv === "suspicious" || Number(score) >= 40) return "pill-suspicious";
+      return "pill-benign";
+    }
+
+    function isLiveMode(mode) {
+      const m = String(mode || "").toLowerCase();
+      return m.includes("live") && !m.includes("fallback");
+    }
+
+    function countryFlag(code) {
+      const cc = String(code || "").trim().toUpperCase();
+      if (!/^[A-Z]{2}$/.test(cc)) return "";
+      return String.fromCodePoint(...[...cc].map(c => 127397 + c.charCodeAt(0))) + " ";
+    }
+
+    function populateSourceFilter(records) {
+      const select = document.getElementById("filterSource");
+      const current = select.value;
+      const modes = [...new Set(records.map(r => r.source_mode || "unknown"))].sort();
+      select.innerHTML = `<option value="ALL">Source Mode: All</option>` +
+        modes.map(m => `<option value="${escapeHtml(m)}">${escapeHtml(m)}</option>`).join("");
+      if (modes.includes(current)) select.value = current;
+    }
+
+    function applyFilters() {
+      const t = document.getElementById("filterType").value;
+      const s = document.getElementById("filterSource").value;
+      const w = document.getElementById("filterWindow").value;
+      const q = document.getElementById("filterSearch").value.trim().toLowerCase();
+
+      let cutoffMs = 0;
+      if (w === "1h") cutoffMs = Date.now() - 3600 * 1000;
+      else if (w === "24h") cutoffMs = Date.now() - 24 * 3600 * 1000;
+      else if (w === "7d") cutoffMs = Date.now() - 7 * 24 * 3600 * 1000;
+
+      filteredRecords = allRecords.filter(r => {
+        if (activeVerdict !== "ALL" && String(r.verdict || "").toLowerCase() !== activeVerdict.toLowerCase()) return false;
+        if (t !== "ALL") {
+          const rt = String(r.ioc_type || "").toLowerCase();
+          if (t === "hash") {
+            if (!["md5", "sha1", "sha256", "hash"].includes(rt)) return false;
+          } else if (rt !== t) return false;
+        }
+        if (s !== "ALL" && String(r.source_mode || "unknown") !== s) return false;
+        if (cutoffMs > 0) {
+          const ts = Date.parse(r.timestamp);
+          if (!Number.isNaN(ts) && ts < cutoffMs) return false;
+        }
+        if (q) {
+          const hay = `${r.ioc_value} ${r.investigation_id} ${r.country} ${r.asn}`.toLowerCase();
+          if (!hay.includes(q)) return false;
+        }
+        return true;
+      });
+      renderAll();
+    }
+
+    function renderKPIs(rows) {
+      const total = rows.length;
+      const avg = total ? rows.reduce((a, r) => a + Number(r.risk_score || 0), 0) / total : 0;
+      const mal = rows.filter(r => String(r.verdict).toLowerCase() === "malicious").length;
+      const high = rows.filter(r => Number(r.risk_score) >= 75).length;
+      const live = rows.filter(r => isLiveMode(r.source_mode)).length;
+      const countries = new Set(rows.map(r => r.country).filter(Boolean)).size;
+      const asns = new Set(rows.map(r => r.asn).filter(Boolean)).size;
+
+      document.getElementById("kpiTotal").textContent = total;
+      document.getElementById("kpiSubTotal").textContent = `${total} of ${allRecords.length} rows shown`;
+      document.getElementById("kpiAvgRisk").textContent = avg.toFixed(1);
+      document.getElementById("kpiMalRate").textContent = total ? `${((mal / total) * 100).toFixed(1)}%` : "0%";
+      document.getElementById("kpiHighRisk").textContent = high;
+      document.getElementById("kpiLivePct").textContent = total ? `${((live / total) * 100).toFixed(1)}%` : "0%";
+      document.getElementById("kpiGeo").textContent = `${countries} / ${asns}`;
+    }
+
+    function upsertChart(key, canvasId, config) {
+      if (typeof Chart === "undefined") {
+        throw new Error("Chart.js failed to load from CDN (https://cdn.jsdelivr.net/npm/chart.js).");
+      }
+      if (charts[key]) charts[key].destroy();
+      const ctx = document.getElementById(canvasId).getContext("2d");
+      charts[key] = new Chart(ctx, config);
+    }
+
+    function renderCharts(rows) {
+      try {
+        const textCol = "#cbd5e1";
+        const gridCol = "#1e293b";
+
+        // 1. Verdict Breakdown Doughnut with center total
+        const mal = rows.filter(r => String(r.verdict).toLowerCase() === "malicious" || Number(r.risk_score) >= 75).length;
+        const sus = rows.filter(r => !(String(r.verdict).toLowerCase() === "malicious" || Number(r.risk_score) >= 75) &&
+          (String(r.verdict).toLowerCase() === "suspicious" || Number(r.risk_score) >= 40)).length;
+        const ben = Math.max(0, rows.length - mal - sus);
+        upsertChart("verdict", "verdictChart", {
+          type: "doughnut",
+          plugins: [centerTextPlugin],
+          data: {
+            labels: ["Malicious", "Suspicious", "Benign"],
+            datasets: [{ data: [mal, sus, ben], backgroundColor: ["#ef4444", "#f59e0b", "#10b981"], borderWidth: 0 }]
+          },
+          options: {
+            responsive: true, maintainAspectRatio: false, cutout: "66%",
+            plugins: {
+              legend: { position: "bottom", labels: { color: textCol } },
+              tooltip: {
+                callbacks: {
+                  label: ctx => {
+                    const pct = rows.length ? ((ctx.raw / rows.length) * 100).toFixed(1) : 0;
+                    return `${ctx.label}: ${ctx.raw} (${pct}%)`;
+                  }
+                }
+              }
+            }
+          }
+        });
+
+        // 2. Risk Score Distribution (6-bucket histogram)
+        const buckets = [0, 0, 0, 0, 0, 0];
+        rows.forEach(r => {
+          const s = Number(r.risk_score || 0);
+          if (s < 20) buckets[0]++;
+          else if (s < 40) buckets[1]++;
+          else if (s < 60) buckets[2]++;
+          else if (s < 75) buckets[3]++;
+          else if (s < 90) buckets[4]++;
+          else buckets[5]++;
+        });
+        upsertChart("risk", "riskChart", {
+          type: "bar",
+          data: {
+            labels: ["0-19", "20-39", "40-59", "60-74", "75-89", "90-100"],
+            datasets: [{
+              label: "IOCs",
+              data: buckets,
+              backgroundColor: ["#10b981", "#34d399", "#f59e0b", "#fb923c", "#ef4444", "#b91c1c"],
+              borderRadius: 6
+            }]
+          },
+          options: {
+            responsive: true, maintainAspectRatio: false,
+            plugins: { legend: { display: false } },
+            scales: {
+              x: { ticks: { color: textCol }, grid: { color: gridCol } },
+              y: { ticks: { color: textCol, precision: 0 }, grid: { color: gridCol }, beginAtZero: true }
+            }
+          }
+        });
+
+        // 3. Source Mode Comparison (Grouped: Count vs Avg Risk)
+        const modeMap = {};
+        rows.forEach(r => {
+          const m = r.source_mode || "unknown";
+          if (!modeMap[m]) modeMap[m] = { count: 0, sum: 0 };
+          modeMap[m].count++;
+          modeMap[m].sum += Number(r.risk_score || 0);
+        });
+        const modeLabels = Object.keys(modeMap).sort();
+        upsertChart("source", "sourceChart", {
+          type: "bar",
+          data: {
+            labels: modeLabels.length ? modeLabels : ["none"],
+            datasets: [
+              { label: "Count", data: modeLabels.map(m => modeMap[m].count), backgroundColor: "#38bdf8", borderRadius: 5, yAxisID: "y" },
+              { label: "Avg Risk", data: modeLabels.map(m => Number((modeMap[m].sum / modeMap[m].count).toFixed(1))), backgroundColor: "#a855f7", borderRadius: 5, yAxisID: "y1" }
+            ]
+          },
+          options: {
+            responsive: true, maintainAspectRatio: false,
+            plugins: { legend: { position: "bottom", labels: { color: textCol } } },
+            scales: {
+              x: { ticks: { color: textCol }, grid: { color: gridCol } },
+              y: { position: "left", ticks: { color: "#38bdf8", precision: 0 }, grid: { color: gridCol }, beginAtZero: true },
+              y1: { position: "right", ticks: { color: "#c084fc" }, grid: { drawOnChartArea: false }, min: 0, max: 100 }
+            }
+          }
+        });
+
+        // 4. Investigation Timeline (Volume + Rolling Avg Risk)
+        const tMap = {};
+        rows.forEach(r => {
+          const ts = String(r.timestamp || "").slice(0, 13) || "unknown";
+          if (!tMap[ts]) tMap[ts] = { count: 0, sum: 0 };
+          tMap[ts].count++;
+          tMap[ts].sum += Number(r.risk_score || 0);
+        });
+        const tLabels = Object.keys(tMap).sort();
+        const tCounts = tLabels.map(l => tMap[l].count);
+        const tRolling = [];
+        let runSum = 0, runCnt = 0;
+        tLabels.forEach(l => {
+          runSum += tMap[l].sum;
+          runCnt += tMap[l].count;
+          tRolling.push(Number((runSum / runCnt).toFixed(1)));
+        });
+        upsertChart("timeline", "timelineChart", {
+          type: "line",
+          data: {
+            labels: tLabels,
+            datasets: [
+              {
+                label: "Investigations", data: tCounts, borderColor: "#38bdf8",
+                backgroundColor: "rgba(56,189,248,.16)", fill: true, tension: 0.3, yAxisID: "y"
+              },
+              {
+                label: "Rolling Avg Risk", data: tRolling, borderColor: "#f59e0b",
+                backgroundColor: "transparent", tension: 0.3, yAxisID: "y1"
+              }
+            ]
+          },
+          options: {
+            responsive: true, maintainAspectRatio: false,
+            plugins: { legend: { position: "bottom", labels: { color: textCol } } },
+            scales: {
+              x: { ticks: { color: textCol }, grid: { color: gridCol } },
+              y: { position: "left", ticks: { color: textCol, precision: 0 }, grid: { color: gridCol }, beginAtZero: true },
+              y1: { position: "right", ticks: { color: "#f59e0b" }, grid: { drawOnChartArea: false }, min: 0, max: 100 }
+            }
+          }
+        });
+      } catch (err) {
+        showError(`Chart rendering error: ${err.message}`);
+        console.error(err);
+      }
+    }
+
+    function renderLeaderboard(rows) {
+      const map = {};
+      rows.forEach(r => {
+        const key = `${r.country || "—"}||${r.asn || "—"}`;
+        if (!map[key]) map[key] = { country: r.country || "—", asn: r.asn || "—", count: 0, sum: 0 };
+        map[key].count++;
+        map[key].sum += Number(r.risk_score || 0);
+      });
+      const ranked = Object.values(map)
+        .map(g => ({ ...g, avg: g.sum / g.count }))
+        .sort((a, b) => b.avg - a.avg || b.count - a.count)
+        .slice(0, 15);
+      const tbody = document.getElementById("leaderboardBody");
+      if (!ranked.length) {
+        tbody.innerHTML = `<tr><td colspan="4" class="empty-msg">No data matching filters.</td></tr>`;
+        return;
+      }
+      tbody.innerHTML = ranked.map(g => `
+        <tr>
+          <td>${countryFlag(g.country)}${escapeHtml(g.country)}</td>
+          <td>${escapeHtml(g.asn)}</td>
+          <td>${g.count}</td>
+          <td><span class="pill ${verdictClass("", g.avg)}">${g.avg.toFixed(1)}</span></td>
+        </tr>
+      `).join("");
+    }
+
+    function renderRepeatOffenders(rows) {
+      const map = {};
+      rows.forEach(r => {
+        const k = r.ioc_value || "—";
+        if (!map[k]) map[k] = { ioc: k, count: 0, sum: 0, verdicts: new Set() };
+        map[k].count++;
+        map[k].sum += Number(r.risk_score || 0);
+        map[k].verdicts.add(String(r.verdict || "Benign"));
+      });
+      const repeats = Object.values(map)
+        .filter(x => x.count > 1 || x.verdicts.size > 1)
+        .sort((a, b) => b.verdicts.size - a.verdicts.size || b.count - a.count)
+        .slice(0, 15);
+      const tbody = document.getElementById("repeatBody");
+      if (!repeats.length) {
+        tbody.innerHTML = `<tr><td colspan="4" class="empty-msg">No repeat offenders or verdict flips in current view.</td></tr>`;
+        return;
+      }
+      tbody.innerHTML = repeats.map(x => {
+        const avg = x.sum / x.count;
+        const flip = x.verdicts.size > 1 ? `<span class="pill pill-flip">FLIP</span> ` : "";
+        return `
+          <tr>
+            <td><code>${escapeHtml(x.ioc)}</code></td>
+            <td>${x.count}</td>
+            <td><span class="pill ${verdictClass("", avg)}">${avg.toFixed(1)}</span></td>
+            <td>${flip}${escapeHtml([...x.verdicts].join(" / "))}</td>
+          </tr>
+        `;
+      }).join("");
+    }
+
+    function openDrawer(record) {
+      selectedRecord = record;
+      document.getElementById("drawerMeta").innerHTML = SCHEMA_COLS.map(col => `
+        <div class="meta-box">
+          <div class="k">${escapeHtml(col)}</div>
+          <div class="v">${escapeHtml(record[col] ?? "—")}</div>
+        </div>
+      `).join("");
+      document.getElementById("drawerJson").textContent = JSON.stringify(record, null, 2);
+      document.getElementById("reinvestigateLink").href = `/?indicator=${encodeURIComponent(record.ioc_value || "")}`;
+      document.getElementById("drawerBackdrop").classList.add("open");
+      document.getElementById("inspectorDrawer").classList.add("open");
+    }
+
+    function closeDrawer() {
+      document.getElementById("drawerBackdrop").classList.remove("open");
+      document.getElementById("inspectorDrawer").classList.remove("open");
+    }
+
+    function renderTable(rows) {
+      const tbody = document.getElementById("recordsBody");
+      if (!rows.length) {
+        tbody.innerHTML = `<tr><td colspan="10" class="empty-msg">No investigations match current filters.</td></tr>`;
+        return;
+      }
+      tbody.innerHTML = rows.map((r, idx) => `
+        <tr class="clickable" data-idx="${idx}">
+          <td>${escapeHtml(r.timestamp)}</td>
+          <td>${escapeHtml(r.investigation_id)}</td>
+          <td><code>${escapeHtml(r.ioc_value)}</code></td>
+          <td>${escapeHtml(r.ioc_type)}</td>
+          <td>${escapeHtml(r.risk_score)}</td>
+          <td><span class="pill ${verdictClass(r.verdict, r.risk_score)}">${escapeHtml(r.verdict)}</span></td>
+          <td>${escapeHtml(r.confidence)}</td>
+          <td>${escapeHtml(r.source_mode)}</td>
+          <td>${countryFlag(r.country)}${escapeHtml(r.country)}</td>
+          <td>${escapeHtml(r.asn)}</td>
+        </tr>
+      `).join("");
+      tbody.querySelectorAll("tr.clickable").forEach(tr => {
+        tr.addEventListener("click", () => openDrawer(rows[Number(tr.dataset.idx)]));
+      });
+    }
+
+    function renderAll() {
+      renderKPIs(filteredRecords);
+      renderCharts(filteredRecords);
+      renderLeaderboard(filteredRecords);
+      renderRepeatOffenders(filteredRecords);
+      renderTable(filteredRecords);
+    }
+
+    async function loadLiveData() {
+      const badge = document.getElementById("sourceBadge");
+      try {
+        const res = await fetch("/api/sheets/live-data", { cache: "no-store" });
+        const data = await res.json();
+        allRecords = Array.isArray(data.records) ? data.records : [];
+        if (data.data_source === "google_sheets_live") {
+          badge.textContent = `LIVE: Google Sheets (${allRecords.length})`;
+          badge.className = "badge badge-live";
+        } else {
+          badge.textContent = `FALLBACK (Demo/Local)`;
+          badge.className = "badge badge-fallback";
+        }
+        showError("");
+        populateSourceFilter(allRecords);
+        applyFilters();
+        document.getElementById("lastUpdated").textContent = `Last updated: ${new Date().toLocaleTimeString()}`;
+      } catch (err) {
+        badge.textContent = "FALLBACK (Demo/Local)";
+        badge.className = "badge badge-fallback";
+        showError(`Failed to load live dashboard data: ${err.message}`);
+        console.error(err);
+      }
+    }
+
+    function exportCSV() {
+      const rows = filteredRecords.length ? filteredRecords : allRecords;
+      const lines = [SCHEMA_COLS.join(",")];
+      rows.forEach(r => lines.push(SCHEMA_COLS.map(c => `"${String(r[c] ?? "").replace(/"/g, '""')}"`).join(",")));
+      const blob = new Blob([lines.join("\n")], { type: "text/csv;charset=utf-8;" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = "AEGIS_Live_Investigations.csv";
+      a.click();
+      URL.revokeObjectURL(a.href);
+    }
+
+    function exportJSON() {
+      const rows = filteredRecords.length ? filteredRecords : allRecords;
+      const blob = new Blob([JSON.stringify(rows, null, 2)], { type: "application/json" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = "AEGIS_Live_Investigations.json";
+      a.click();
+      URL.revokeObjectURL(a.href);
+    }
+
+    function setAutoInterval(ms) {
+      if (autoTimer) { clearInterval(autoTimer); autoTimer = null; }
+      if (ms > 0) autoTimer = setInterval(loadLiveData, ms);
+    }
+
+    document.getElementById("refreshBtn").addEventListener("click", loadLiveData);
+    document.getElementById("exportCsvBtn").addEventListener("click", exportCSV);
+    document.getElementById("exportJsonBtn").addEventListener("click", exportJSON);
+    document.getElementById("autoSelect").addEventListener("change", e => setAutoInterval(Number(e.target.value)));
+    document.getElementById("closeDrawerBtn").addEventListener("click", closeDrawer);
+    document.getElementById("drawerBackdrop").addEventListener("click", closeDrawer);
+    document.getElementById("copyIocBtn").addEventListener("click", () => {
+      if (selectedRecord?.ioc_value) navigator.clipboard?.writeText(selectedRecord.ioc_value);
+    });
+
+    document.querySelectorAll("#verdictChips .chip").forEach(btn => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll("#verdictChips .chip").forEach(b => b.classList.remove("active"));
+        btn.classList.add("active");
+        activeVerdict = btn.dataset.verdict;
+        applyFilters();
+      });
+    });
+    ["filterType", "filterSource", "filterWindow"].forEach(id => {
+      document.getElementById(id).addEventListener("change", applyFilters);
+    });
+    document.getElementById("filterSearch").addEventListener("input", applyFilters);
+    document.getElementById("clearFiltersBtn").addEventListener("click", () => {
+      activeVerdict = "ALL";
+      document.querySelectorAll("#verdictChips .chip").forEach(b => b.classList.toggle("active", b.dataset.verdict === "ALL"));
+      document.getElementById("filterType").value = "ALL";
+      document.getElementById("filterSource").value = "ALL";
+      document.getElementById("filterWindow").value = "ALL";
+      document.getElementById("filterSearch").value = "";
+      applyFilters();
+    });
+
+    document.addEventListener("keydown", e => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") {
+        e.preventDefault();
+        document.getElementById("filterSearch").focus();
+      } else if (e.key === "Escape") {
+        closeDrawer();
+      }
+    });
+
+    loadLiveData();
+    setAutoInterval(15000);
+  </script>
+</body>
+</html>
